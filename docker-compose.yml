@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  # GPU version (default)
+  image-generator-gpu:
+    build:
+      context: .
+      dockerfile: Dockerfile.gpu
+    ports:
+      - "8000:8000"
+    environment:
+      DEVICE: cuda
+      COMPUTE_TYPE: float32
+      API_HOST: 0.0.0.0
+      API_PORT: 8000
+      MAX_QUEUE_SIZE: 5
+      REQUEST_TIMEOUT: 300
+    volumes:
+      - ./outputs:/app/outputs
+      - ./logs:/app/logs
+    runtime: nvidia
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    restart: unless-stopped
+
+  # CPU version (alternative)
+  image-generator-cpu:
+    build:
+      context: .
+      dockerfile: Dockerfile.cpu
+    ports:
+      - "8001:8000"
+    environment:
+      DEVICE: cpu
+      COMPUTE_TYPE: float32
+      API_HOST: 0.0.0.0
+      API_PORT: 8000
+      MAX_QUEUE_SIZE: 2
+      REQUEST_TIMEOUT: 600
+    volumes:
+      - ./outputs:/app/outputs
+      - ./logs:/app/logs
+    restart: unless-stopped
+    # Uncomment to run CPU version instead of GPU
+    # profiles:
+    #   - cpu
